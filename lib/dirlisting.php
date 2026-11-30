@@ -109,9 +109,9 @@ function dirlisting(
     };
 
     /*
-     * Use bundled Apache icons on GitHub Pages and text labels elsewhere.
+     * Render bundled Apache icons when enabled for the build.
      */
-    $iconPath = getenv('GITHUB_PAGES') === 'true'
+    $iconPath = getenv('APACHE_DIRLISTING_ICONS') === 'true'
         ? str_repeat('../', substr_count($requestPath, '/') - 1) . '_static/apache-icons/'
         : null;
     $renderType = static function (string $icon, string $label) use ($iconPath, $h): string {
@@ -297,7 +297,7 @@ function dirlisting(
         <table>
             <thead>
                 <tr>
-                    <th scope="col">Type</th>
+                    <th scope="col" aria-label="Type"></th>
                     <th>Name</th>
                     <?php if ($includeLastModified): ?>
                         <th>Last modified</th>

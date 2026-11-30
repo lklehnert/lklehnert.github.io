@@ -5,6 +5,7 @@ set -euo pipefail
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_dir=$(dirname -- "$script_dir")
 
+export APACHE_DIRLISTING_ICONS=true
 "$script_dir/build"
 
 if command -v podman >/dev/null 2>&1; then
@@ -23,6 +24,7 @@ source_snapshot() {
   find \
     "$repo_dir/www" \
     "$repo_dir/lib" \
+    "$repo_dir/.github/pages/apache-icons" \
     "$script_dir/build" \
     "$script_dir/render-blog" \
     "$script_dir/add-privacy-links" \
