@@ -1,0 +1,8 @@
+# clangd's pthread workers require cross-origin isolation.
+# Requires mod_headers and AllowOverride FileInfo (or All).
+<IfModule mod_headers.c>
+    Header onsuccess unset Cross-Origin-Opener-Policy
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    Header onsuccess unset Cross-Origin-Embedder-Policy
+    Header always set Cross-Origin-Embedder-Policy "require-corp"
+</IfModule>

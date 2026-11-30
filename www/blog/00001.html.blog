@@ -1,0 +1,96 @@
+<h1>Ich will Prüfsummen für öffentliche Ausschreibungen!</h1>
+<p>8. November 2026</p>
+
+<p>
+	Wenn eine öffentliche Stelle eine Arbeit zu erledigen hat, dann ermittelt sie den passenden Auftragnehmer über eine Ausschreibung. Das Verfahren läuft idR folgendermaßen ab:
+</p>
+
+<ol>
+	<li>
+		Die Leistungen werden in einem Leistungsverzeichnis (LV) gelistet, das alle potentiellen Auftragnehmer (zum gleichen Zeitpunkt) erhalten („ausschreiben“).
+	</li>
+	<li>
+		Diejenigen Auftragnehmer, die den Auftrag wahrnehmen möchten („Bieter“), berechnen ihre Angebotspreise pro Position an und bündeln diese in einem Angebot („kalkulieren”).
+	</li>
+	<li>
+		Die Bieter geben ihr Angebot vor Ablauf der Frist (in einem standardisierten Format) ab.
+	</li>
+	<li>
+		Mit Ablauf der Frist erhält der günstige Bieter automatisch den Auftrag. Die gebotenen Angebotssummen aller Bieter werden offengelegt.
+	</li>
+</ol>
+
+<p>
+	Weil der günstigste Bieter am Ende beauftragt wird, ist die Information über die angebotenen Preise der anderen Bieter von großem Wert. Hat ein Bieter Kenntnis über die Preise der anderen, so fällt es ihm leicht, seine Konkurrenten genau so knapp zu unterbieten, dass er den Auftrag erhält, aber gleichzeitig noch die größtmögliche Marge einstreicht (tatsächlich wird eigentlich nicht das günstigste, sondern das wirtschaftlichste Angebot nach den festgelegten Zuschlagskriterien beauftragt, in der Praxis ist das aber idR äquivalent).
+</p>
+
+<p>
+	Und hier kommen wir schon langsam zu einer Tücke des aktuellen Verfahrens: Die Bieter laden ihre Angebote nämlich direkt im abzugebenden Format (idR eine GAEB-Datei der Austauschphase 84 [1]; alternativ häufig auch einfache PDFs) hoch. Kontrolliert der Ausschreibende nun das Portal, auf dem die Angebote hochzuladen sind und steht er mit einem bestimmten (vom Ausschreibenden favorisierten) Bieter in Kontakt, kann er seinem „Lieblingsbieter“ die Preise der anderen Bieter zukommen lassen und somit garantieren, dass dieser Lieblingsbieter den Auftrag erhält, indem er seine Konkurrenten wie o.g. unterbietet (diese Art der Absprache ist selbstverständlich gesetzlich untersagt, kommt aber (wie man so hört) doch ab und zu mal vor).
+</p>
+
+<p>
+	Gegenwärtig ist eine beliebte Gegenmaßnahme, dass das Angebot erst sehr kurz vor der endgültigen Abgabefrist hochgeladen wird. Ziel ist, den möglichen Absprachezeitraum zu verkürzen und somit eine Absprache zwischen der ausschreibenden Stelle und einem der Bieter effektiv zu verhindern. Nur leider ist das nicht effektiv, denn die anderen Teilnehmer wissen gar nicht, ob sich der Lieblingsbieter überhaupt an die gemeinsamen Spielregeln des Portals halten muss. Kurzum: <b>Das Problem ist, dass die Bieter dem Betreiber des Portals vertrauen müssen.</b>
+</p>
+
+<h2>Die Lösung</h2>
+
+<p>
+	Unser Problem ließe sich ganz einfach lösen, wenn wir unseren Ausschreibungsablauf nur ein wenig abändern:
+</p>
+
+<ol>
+	<li>
+		LV-Verkündung wie gehabt.
+	</li>
+	<li>
+		Die willigen Auftragnehmer kalkulieren ihre Preise wie gehabt.
+	</li>
+	<li>
+		Alle Bieter binden sich an ihre Angebotssumme vor Ablauf der Frist, ohne dem Portal die genaue Summe zu nennen.
+	</li>
+	<li>
+		Nach Ablauf der Frist und nachdem sich alle Bieter an ihre Angebotssumme gebunden haben und alle Bieter die Bindungen aller anderen Bieter kennen, geben die Bieter ihr Angebot ab und somit ihre Angebotssumme preis.
+	</li>
+	<li>
+		Nachdem alle Angebotssummen preisgegeben worden sind, erhält der günstige Bieter automatisch den Auftrag. Bieter, die von ihrer Selbstbindung abweichen, scheiden aus.
+	</li>
+</ol>
+
+<p>
+	Also: die Bieter binden sich an ihr Angebot, ohne das Angebot selbst preiszugeben (und auch ohne die im Angebot enthaltenen Preise preiszugeben) und ein Abweichen von dieser Selbstbindung muss erkennbar sein. Nicht-Informatiker halten diesen Ablauf wohl wahrscheinlich für unmöglich. Aber es geht, und: es überhaupt nicht kompliziert. Nun wissen Informatiker natürlich sofort, dass hier kryptografische Nachweise irgendeiner Art im Spiel sein müssen, um das zu erreichen. Und das stimmt auch: Ich werde es im Folgenden mittels Hashfunktionen illustrieren.
+</p>
+
+<h2>Wie zum Teufel soll das gehen?</h2>
+
+<p>
+	Wir nutzen einen Klassiker der Kryptografie: die <i>kryptografische Hashfunktion</i> („Häschfunktion“). Nun, was ist eine Hashfunktion? Eine Hashfunktion nimmt eine Folge von Bytes (also beliebige Daten), wendet darauf allerlei mathematische Operationen an, und landet schließlich bei einer einzigen (ziemlich großen) Ganzzahl. Diese Ganzzahl nennt man u.a. <i>Prüfsumme</i>. Eine wichtige Eigenschaft dieser Hashfunktionen ist nun, dass es quasi unmöglich sein soll, aus der Prüfsumme die ursprüngliche Folge an Bytes zu rekonstruieren. Es geht also nur in eine Richtung: Man kommt von den Eingabedaten zur Prüfsumme, aber nicht wieder zurück. Deshalb nennt man das Ganze dann auch <i>Einwegfunktion</i>.
+</p>
+
+<p>
+	Nun gibt es eine ganze Reihe solcher Hashfunktionen. Manche davon kennt man vielleicht. Es gibt z.B. MD2, MD4, MD5, SHA-1, SHA-256, BLAKE2b, … (es gibt wirklich sehr viele davon; manche davon gelten als sicher, andere widerum eher nicht). Nun: wie schaut das Ganze denn am Ende aus? Nimmt man das Wort „Bundesbauministerium“ und leitet daraus mit MD5 eine Prüfsumme ab, so erhält man 307571561595430186161046575135032191487, also tatsächlich eine sehr große Ganzzahl. Ein Mensch kann daraus offensichtlich nicht das ursprüngliche Wort rekonstruieren, aber gilt das auch für Maschinen bzw. Computer? Ja (wer sich weiter interessiert, dem empfehle ich eine Lektüre des Wikipedia-Artikels zu Hashfunktionen [2]).
+</p>
+
+<p>
+	Interessant ist nun aber: Erhält man eine solche Prüfsumme und seine Ursprungsdaten, so kann man diese miteinander abgleichen. Wurden die Daten inzwischen verändert und stimmen sie nicht mehr mit den Ursprungsdaten überein, so lässt sich dies an der Prüfsumme erkennen. Die Prüfsumme der geänderten Daten unterscheidet sich nämlich mit astronomisch hoher Wahrscheinlichkeit von der mitgelieferten Prüfsumme der Ursprungsdaten.
+</p>
+
+<p>
+	So, und wenn wir das jetzt zusammensetzen sehen wir, dass wir aus den (Zwischen-)Summen unseres Angebots eine Prüfsumme ableiten können, die wir dann sorglos allen anderen Bietern (und dem Abgabeportal) mitteilen können (da diese Prüfsumme eben keine Rückschlüsse darüber erlaubt, welche Preise es denn jetzt genau sind). Und haben wir die Prüfsummen der anderen Bieter, so können wir überprüfen, ob sie sich (genauso wie wir selbst) an ihre Selbstbindung gehalten haben. Der „Lieblingsbieter“ aus dem Eingangsbeispiel muss sich also schon selbst an seine Preise binden, bevor überhaupt irgendjemand die Preise der anderen Bieter kennt. 
+</p>
+
+<p>
+	Meines Erachtens gibt es eigentlich nur einen wesentlichen Nachteil durch das Prüfsummen-basierte Verfahren: die Bieter müssten nämlich zweimal mit dem Portal interagieren: einmal zum Verkünden der Prüfsumme und einmal zum Verkünden der tatsächlichen Angebotssumme. Ich glaube daran, dass das die Zukunft von Abgabeverfahren für Ausschreibungen ist und wundere mich ehrlich gesagt ein wenig, warum wir noch nicht schon lange an diesem Punkt angelangt sind. Aber was noch nicht ist, kann ja noch werden!
+</p>
+
+<bib>
+[1]
+Das Freie GAEB Buch
+Wilhelm Veenhuis
+August 2017
+https://www.bvbs.de/wp-content/uploads/2018/07/Das-Freie-GAEB-Buch.pdf
+
+[2]
+Hashfunktion
+Wikipedia
+https://de.wikipedia.org/wiki/Hashfunktion
+</bib>

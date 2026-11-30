@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+repo_dir=$(dirname -- "$script_dir")
+
+"$script_dir/build"
+
+if command -v podman >/dev/null 2>&1; then
+  container_runtime=podman
+elif command -v docker >/dev/null 2>&1; then
+  container_runtime=docker
+else
+  echo "Error: neither podman nor docker is available." >&2
+  exit 1
+fi
+
+container_id=
+logs_pid=
+
+source_snapshot() {
+  find \
+    "$repo_dir/www" \
+    "$repo_dir/lib" \
+    "$script_dir/build" \
+    "$script_dir/render-blog" \
+    "$script_dir/add-privacy-links" \
+    -type f -printf '%p\t%T@\t%s\n' |
+    LC_ALL=C sort
+}
+
+start_server() {
+  container_id=$(
+    "$container_runtime" run --rm -d \
+      -p 8800:80 \
+      -v "$repo_dir/dist":/var/www/html:ro,Z \
+      php:8.5-apache \
+      sh -c 'a2enmod headers && exec apache2-foreground'
+  )
+
+  "$container_runtime" logs --follow "$container_id" &
+  logs_pid=$!
+}
+
+stop_server() {
+  if [[ -n $container_id ]]; then
+    "$container_runtime" stop "$container_id" >/dev/null 2>&1 || true
+    container_id=
+  fi
+
+  if [[ -n $logs_pid ]]; then
+    kill "$logs_pid" 2>/dev/null || true
+    wait "$logs_pid" 2>/dev/null || true
+    logs_pid=
+  fi
+}
+
+cleanup() {
+  stop_server
+}
+
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+snapshot=$(source_snapshot)
+start_server
+
+echo "Watching for changes..."
+
+while sleep 1; do
+  running=$(
+    "$container_runtime" inspect \
+      --format '{{.State.Running}}' \
+      "$container_id" 2>/dev/null ||
+      true
+  )
+  if [[ $running != true ]]; then
+    echo "Error: development server stopped." >&2
+    exit 1
+  fi
+
+  next_snapshot=$(source_snapshot)
+  if [[ $next_snapshot == "$snapshot" ]]; then
+    continue
+  fi
+  snapshot=$next_snapshot
+
+  echo "Change detected; rebuilding..."
+  if "$script_dir/build"; then
+    stop_server
+    start_server
+    echo "Rebuild complete."
+  else
+    echo "Rebuild failed; continuing to serve the last successful build." >&2
+  fi
+done

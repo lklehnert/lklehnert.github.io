@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+repo_dir=$(dirname -- "$script_dir")
+source_dir="$repo_dir/www"
+lib_dir="$repo_dir/lib"
+dist_dir="$repo_dir/dist"
+
+if ! command -v php >/dev/null 2>&1; then
+  echo "error: php is required to build the site" >&2
+  exit 1
+fi
+
+build_root=$(mktemp -d "$repo_dir/.build.XXXXXX")
+build_www="$build_root/www"
+build_lib="$build_root/lib"
+cleanup() {
+  if [[ -n "${build_root:-}" ]]; then
+    rm -rf -- "$build_root"
+  fi
+}
+trap cleanup EXIT
+
+cp -a -- "$source_dir" "$build_www"
+cp -a -- "$lib_dir" "$build_lib"
+
+declare -a source_templates=()
+declare -a templates=()
+declare -a outputs=()
+declare -a blog_templates=()
+declare -a blog_outputs=()
+declare -a dirlisting_templates=()
+declare -a dirlisting_outputs=()
+
+while IFS= read -r -d '' template; do
+  template_dir=${template%/*}
+  template_name=${template##*/}
+  hidden_template="$template_dir/.$template_name"
+  output="$template_dir/${template_name%.blog}"
+
+  mv -- "$template" "$hidden_template"
+  blog_templates+=("$hidden_template")
+  blog_outputs+=("$output")
+done < <(find "$build_www" -type f -name '*.html.blog' -print0)
+
+while IFS= read -r -d '' template; do
+  source_templates+=("$template")
+done < <(find "$build_www" -type f -name '*.*.php' -print0)
+
+for template in "${source_templates[@]}"; do
+  template_dir=${template%/*}
+  template_name=${template##*/}
+  hidden_template="$template_dir/.$template_name"
+  output="$template_dir/${template_name%.php}"
+
+  mv -- "$template" "$hidden_template"
+  templates+=("$hidden_template")
+  outputs+=("$output")
+
+  if grep -Eq '(^|[^[:alnum:]_])dirlisting[[:space:]]*\(' "$hidden_template"; then
+    dirlisting_templates+=("$hidden_template")
+    dirlisting_outputs+=("$output")
+  fi
+done
+
+render() {
+  local template=$1
+  local output=$2
+  local rendered
+  local request_path
+
+  rendered=$(mktemp "$build_root/render.XXXXXX")
+  request_path=${output#"$build_www"}
+  php -r '$_SERVER["SCRIPT_NAME"] = $argv[1]; require $argv[2];' "$request_path" "$template" >"$rendered"
+  chmod --reference="$template" "$rendered"
+  mv -- "$rendered" "$output"
+}
+
+render_blog() {
+  local template=$1
+  local output=$2
+  local rendered
+  local request_path
+
+  rendered=$(mktemp "$build_root/render-blog.XXXXXX")
+  request_path=${output#"$build_www"}
+  "$script_dir/render-blog" "$template" "$request_path" >"$rendered"
+  chmod --reference="$template" "$rendered"
+  mv -- "$rendered" "$output"
+}
+
+for index in "${!blog_templates[@]}"; do
+  render_blog "${blog_templates[$index]}" "${blog_outputs[$index]}"
+done
+
+for index in "${!templates[@]}"; do
+  render "${templates[$index]}" "${outputs[$index]}"
+done
+
+# Add navigation after feeds are generated and before listings read file sizes.
+php "$script_dir/add-privacy-links" "$build_www"
+
+for index in "${!dirlisting_templates[@]}"; do
+  render "${dirlisting_templates[$index]}" "${dirlisting_outputs[$index]}"
+done
+
+if ((${#templates[@]})); then
+  rm -- "${templates[@]}"
+fi
+
+if ((${#blog_templates[@]})); then
+  rm -- "${blog_templates[@]}"
+fi
+
+# Restore navigation on the directory listings rendered above.
+php "$script_dir/add-privacy-links" "$build_www"
+
+rm -rf -- "$dist_dir"
+mv -- "$build_www" "$dist_dir"

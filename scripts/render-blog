@@ -1,0 +1,201 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$fail = static function (string $message): never {
+    fwrite(STDERR, "render-blog: {$message}\n");
+    exit(1);
+};
+
+if ($argc !== 3) {
+    $fail('usage: render-blog SOURCE REQUEST_PATH');
+}
+
+$sourcePath = $argv[1];
+$requestPath = '/' . ltrim(str_replace('\\', '/', $argv[2]), '/');
+$source = file_get_contents($sourcePath);
+if ($source === false) {
+    $fail("unable to read {$sourcePath}");
+}
+
+$bibliographies = [];
+$bibliographyCount = preg_match_all(
+    '~<bib\b[^>]*>(.*?)</bib\s*>~isu',
+    $source,
+    $bibliographies,
+    PREG_SET_ORDER | PREG_OFFSET_CAPTURE
+);
+if ($bibliographyCount !== 1) {
+    $fail("{$sourcePath} must contain exactly one <bib> block");
+}
+
+$bibliographyMarkup = $bibliographies[0][0][0];
+$bibliographyOffset = $bibliographies[0][0][1];
+$bibliographySource = $bibliographies[0][1][0];
+$article = substr($source, 0, $bibliographyOffset)
+    . substr($source, $bibliographyOffset + strlen($bibliographyMarkup));
+
+if (!preg_match('~<h1\b[^>]*>(.*?)</h1\s*>~isu', $article, $heading)) {
+    $fail("{$sourcePath} must contain an <h1>");
+}
+$title = trim(preg_replace('/\s+/u', ' ', html_entity_decode(
+    strip_tags($heading[1]),
+    ENT_QUOTES | ENT_HTML5,
+    'UTF-8'
+)));
+if ($title === '') {
+    $fail("{$sourcePath} has an empty <h1>");
+}
+
+$escape = static fn(string $value, bool $doubleEncode = true): string =>
+    htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8', $doubleEncode);
+
+$entries = [];
+$blocks = preg_split('/\R[\t ]*\R/u', trim($bibliographySource));
+foreach ($blocks as $block) {
+    $lines = array_values(array_filter(
+        array_map('trim', preg_split('/\R/u', trim($block))),
+        static fn(string $line): bool => $line !== ''
+    ));
+    if (count($lines) < 3 || count($lines) > 5 || !preg_match('/^\[(\d+)\]$/', $lines[0], $numberMatch)) {
+        $fail("malformed bibliography entry in {$sourcePath}");
+    }
+
+    $number = (int)$numberMatch[1];
+    if ($number < 1 || isset($entries[$number])) {
+        $fail("invalid or duplicate bibliography entry [{$number}] in {$sourcePath}");
+    }
+
+    $entryTitle = $lines[1];
+    $url = $lines[count($lines) - 1];
+    $urlParts = parse_url($url);
+    if ($urlParts === false || !isset($urlParts['scheme'])
+        || !in_array(strtolower($urlParts['scheme']), ['http', 'https'], true)) {
+        $fail("invalid bibliography URL for [{$number}] in {$sourcePath}");
+    }
+
+    $author = null;
+    $date = null;
+    foreach (array_slice($lines, 2, -1) as $metadata) {
+        $isDate = preg_match(
+            '/^(?:\d{4}|(?:\d{1,2}\.\d{1,2}\.\d{4}'
+            . '|(?:\d{1,2}\.\s+)?(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+\d{4})'
+            . '(?:,\s*\d{1,2}:\d{2}(?:\s+Uhr)?)?)$/iu',
+            $metadata
+        ) === 1;
+        if ($isDate) {
+            if ($date !== null) {
+                $fail("duplicate date in bibliography entry [{$number}] in {$sourcePath}");
+            }
+            $date = $metadata;
+        } else {
+            if ($author !== null) {
+                $fail("duplicate author in bibliography entry [{$number}] in {$sourcePath}");
+            }
+            $author = $metadata;
+        }
+    }
+
+    $entries[$number] = [
+        'title' => $entryTitle,
+        'author' => $author,
+        'date' => $date,
+        'url' => $url,
+    ];
+}
+ksort($entries, SORT_NUMERIC);
+
+$figures = [];
+$figureDirectory = rawurlencode(pathinfo($requestPath, PATHINFO_FILENAME)) . '/';
+$article = preg_replace_callback(
+    '~<figure\s+\[(F\d+)\]\s+src="([^"]+)"(?:\s+alt="([^"]*)")?\s*>(.*?)</figure\s*>~su',
+    static function (array $match) use (&$figures, $figureDirectory, $escape, $fail, $sourcePath): string {
+        [, $label, $src, $alt, $caption] = $match;
+        if (isset($figures[$label])) {
+            $fail("duplicate figure [{$label}] in {$sourcePath}");
+        }
+
+        $id = 'figure-' . strtolower($label);
+        $figures[$label] = $id;
+        $caption = trim($caption);
+        $alt ??= strip_tags($caption);
+
+        return '<figure class="blog-figure" id="' . $id . '">' . "\n"
+            . '    <img src="' . $escape($figureDirectory . $src, false) . '" alt="' . $escape($alt, false) . '">' . "\n"
+            . '    <figcaption>Abbildung ' . $label . '. ' . $caption . "</figcaption>\n"
+            . '</figure>';
+    },
+    $article,
+    flags: PREG_UNMATCHED_AS_NULL
+);
+if ($article === null) {
+    $fail("unable to render figures in {$sourcePath}");
+}
+if (preg_match('~<figure\s+\[F\d+\]~u', $article)) {
+    $fail("malformed figure in {$sourcePath}");
+}
+
+$cited = [];
+$article = preg_replace_callback(
+    '~<[^>]+>(*SKIP)(*F)|\[(F\d+|\d+(?:[\t ]*,[\t ]*\d+)*)\]~u',
+    static function (array $match) use (&$cited, $entries, $figures, $escape, $fail, $sourcePath): string {
+        if (str_starts_with($match[1], 'F')) {
+            $label = $match[1];
+            if (!isset($figures[$label])) {
+                $fail("figure reference [{$label}] has no matching figure in {$sourcePath}");
+            }
+            return '[<a href="#' . $figures[$label] . '" aria-label="Abbildung ' . $label . '">' . $label . '</a>]';
+        }
+
+        $numbers = preg_split('/[\t ]*,[\t ]*/', $match[1]);
+        $links = [];
+        foreach ($numbers as $numberText) {
+            $number = (int)$numberText;
+            if (!isset($entries[$number])) {
+                $fail("citation [{$number}] has no bibliography entry in {$sourcePath}");
+            }
+            $cited[$number] = true;
+            $links[] = '<a href="#source-' . $number . '" aria-label="Quelle ' . $number . '">'
+                . $escape((string)$number) . '</a>';
+        }
+        return '<span class="citation">[' . implode(', ', $links) . ']</span>';
+    },
+    $article
+);
+if ($article === null) {
+    $fail("unable to render references in {$sourcePath}");
+}
+
+$bibliography = "<section class=\"bibliography\" aria-labelledby=\"bibliography-title\">\n"
+    . "<h2 id=\"bibliography-title\">Quellen</h2>\n<ol>\n";
+foreach ($entries as $number => $entry) {
+    $details = array_values(array_filter(
+        [$entry['author'], $entry['date']],
+        static fn(?string $detail): bool => $detail !== null
+    ));
+    $bibliography .= '<li id="source-' . $number . '" value="' . $number . '">'
+        . '<a href="' . $escape($entry['url']) . '" target="_blank" rel="noopener noreferrer">'
+        . $escape($entry['title']) . '</a>'
+        . ($details ? '<br>' . implode('<br>', array_map($escape, $details)) : '')
+        . "</li>\n";
+}
+$bibliography .= "</ol>\n</section>";
+
+$directory = trim(dirname($requestPath), '/.');
+$depth = $directory === '' ? 0 : count(explode('/', $directory));
+$stylesheet = str_repeat('../', $depth) . 'style.css';
+
+echo "<!DOCTYPE html>\n<html lang=\"de\">\n<head>\n";
+echo "    <meta charset=\"UTF-8\">\n";
+echo "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n";
+echo '    <title>', $escape($title), "</title>\n\n";
+echo '    <link rel="stylesheet" href="', $escape($stylesheet), "\">\n";
+echo "    <style>\n";
+echo "        body {\n";
+echo "            text-align: justify;\n";
+echo "        }\n";
+echo "    </style>\n";
+echo "</head>\n<body>\n";
+echo trim($article), "\n\n", $bibliography, "\n";
+echo "</body>\n</html>\n";

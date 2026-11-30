@@ -1,0 +1,167 @@
+{
+  "person": {
+    "name": "Ludwig Lehnert",
+    "birthDate": "2005",
+    "url": "https://lehnert.dev/",
+    "email": "ludwig@lehnert.dev",
+    "location": {
+      "label": "Nuremberg, Germany",
+      "city": "Nuremberg",
+      "country": "Germany",
+      "label_de": "Nürnberg, Deutschland"
+    }
+  },
+  "links": [
+    {
+      "label": "Website",
+      "url": "https://lehnert.dev/",
+      "href": "../"
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/lklehnert",
+      "sameAs": true
+    }
+  ],
+  "affiliations": [
+    {
+      "type": "CollegeOrUniversity",
+      "name": "FAU Erlangen-Nürnberg",
+      "url": "https://fau.de",
+      "sameAs": "https://www.fau.de/"
+    },
+    {
+      "type": "SportsOrganization",
+      "name": "TV Eibach 03",
+      "url": "https://www.tv-eibach03.de/"
+    },
+    {
+      "type": "SportsOrganization",
+      "name": "DJK Eibach",
+      "url": "https://www.djk-eibach.de/"
+    },
+    {
+      "type": "Organization",
+      "name": "DAV Erlangen",
+      "url": "https://www.alpenverein-erlangen.de/"
+    }
+  ],
+  "work": [
+    {
+      "title": "Systemprogrammierung 2",
+      "role": "Student Assistant (HiWi)",
+      "organization": {
+        "type": "CollegeOrUniversity",
+        "name": "FAU Erlangen-Nürnberg (i4)",
+        "url": "https://sys.cs.fau.de"
+      },
+      "location": {
+        "label": "Erlangen, Bavaria, Germany",
+        "city": "Erlangen",
+        "region": "Bavaria",
+        "country": "Germany",
+        "label_de": "Erlangen, Bayern, Deutschland"
+      },
+      "startDate": "2026-08",
+      "endDate": null,
+      "title_de": "Systemprogrammierung 2",
+      "role_de": "Studentische Hilfskraft (HiWi)"
+    },
+    {
+      "title": "Software Prototyping",
+      "role": "Working Student",
+      "organization": {
+        "type": "Organization",
+        "name": "Siemens Healthineers",
+        "url": "https://siemens-healthineers.com",
+        "sameAs": "https://www.siemens-healthineers.com/"
+      },
+      "location": {
+        "label": "Forchheim, Bavaria, Germany",
+        "city": "Forchheim",
+        "region": "Bavaria",
+        "country": "Germany",
+        "label_de": "Forchheim, Bayern, Deutschland"
+      },
+      "startDate": "2024-05",
+      "endDate": "2026-06",
+      "title_de": "Software-Prototyping",
+      "role_de": "Werkstudent"
+    },
+    {
+      "title": "SharePoint Scripting & Modernization",
+      "role": "Working Student",
+      "organization": {
+        "type": "Organization",
+        "name": "Siemens Healthineers",
+        "url": "https://siemens-healthineers.com",
+        "sameAs": "https://www.siemens-healthineers.com/"
+      },
+      "location": {
+        "label": "Erlangen, Bavaria, Germany",
+        "city": "Erlangen",
+        "region": "Bavaria",
+        "country": "Germany",
+        "label_de": "Erlangen, Bayern, Deutschland"
+      },
+      "startDate": "2023-05",
+      "endDate": "2024-04",
+      "title_de": "SharePoint-Scripting und Modernisierung",
+      "role_de": "Werkstudent"
+    },
+    {
+      "title": "IT Administration & Software Development",
+      "roleName": "IT Administrator",
+      "organization": {
+        "type": "Organization",
+        "name": "Stuckgeschäft Lehnert GmbH",
+        "url": "https://stuck-lehnert.de"
+      },
+      "location": {
+        "label": "Nuremberg, Bavaria, Germany",
+        "city": "Nuremberg",
+        "region": "Bavaria",
+        "country": "Germany",
+        "label_de": "Nürnberg, Bayern, Deutschland"
+      },
+      "startDate": "2022-07",
+      "endDate": null,
+      "title_de": "IT-Administration & Softwareentwicklung"
+    }
+  ],
+  "education": [
+    {
+      "title": "M.Sc. Computer Science",
+      "institution": {
+        "type": "CollegeOrUniversity",
+        "name": "FAU Erlangen-Nürnberg",
+        "url": "https://fau.de",
+        "sameAs": "https://www.fau.de/"
+      },
+      "startDate": "2026-04",
+      "endDate": null,
+      "title_de": "M.Sc. Informatik"
+    },
+    {
+      "title": "B.Sc. Computer Science",
+      "institution": {
+        "type": "CollegeOrUniversity",
+        "name": "FAU Erlangen-Nürnberg",
+        "url": "https://fau.de",
+        "sameAs": "https://www.fau.de/"
+      },
+      "startDate": "2022-10",
+      "endDate": "2026-03",
+      "title_de": "B.Sc. Informatik"
+    },
+    {
+      "title": "Abitur",
+      "institution": {
+        "type": "EducationalOrganization",
+        "name": "Gymnasium Pegnitz"
+      },
+      "date": "2022-06",
+      "title_de": "Abitur"
+    }
+  ]
+}

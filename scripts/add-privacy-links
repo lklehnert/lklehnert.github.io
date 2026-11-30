@@ -1,0 +1,146 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$fail = static function (string $message): never {
+    fwrite(STDERR, "add-privacy-links: {$message}\n");
+    exit(1);
+};
+
+if ($argc !== 2 || !is_dir($argv[1])) {
+    $fail('usage: add-privacy-links HTML_DIRECTORY');
+}
+
+$root = realpath($argv[1]);
+if ($root === false) {
+    $fail("unable to resolve {$argv[1]}");
+}
+
+$robotsRules = [];
+$robotsPath = $root . '/robots.txt';
+if (is_file($robotsPath)) {
+    $lines = file($robotsPath, FILE_IGNORE_NEW_LINES);
+    if ($lines === false) {
+        $fail("unable to read {$robotsPath}");
+    }
+    $agents = [];
+    $hasRules = false;
+    foreach ($lines as $line) {
+        $line = trim(explode('#', $line, 2)[0]);
+        if (!preg_match('/^(User-agent|Allow|Disallow)\s*:\s*(.*)$/i', $line, $field)) {
+            continue;
+        }
+        $directive = strtolower($field[1]);
+        $value = trim($field[2]);
+        if ($directive === 'user-agent') {
+            if ($hasRules) {
+                $agents = [];
+                $hasRules = false;
+            }
+            $agents[] = strtolower($value);
+            continue;
+        }
+        $hasRules = true;
+        if (!in_array('*', $agents, true) || $value === '') {
+            continue;
+        }
+        $anchored = str_ends_with($value, '$');
+        $prefix = $anchored ? substr($value, 0, -1) : $value;
+        $robotsRules[] = [
+            'pattern' => '~^' . str_replace('\\*', '.*', preg_quote($prefix, '~')) . ($anchored ? '$' : '') . '~',
+            'length' => strlen(str_replace('*', '', $prefix)),
+            'allow' => $directive === 'allow',
+        ];
+    }
+}
+
+$isExcluded = static function (string $requestPath) use ($robotsRules): bool {
+    $allow = true;
+    $length = -1;
+    foreach ($robotsRules as $rule) {
+        if (preg_match($rule['pattern'], $requestPath)
+            && ($rule['length'] > $length || ($rule['length'] === $length && $rule['allow']))) {
+            $allow = $rule['allow'];
+            $length = $rule['length'];
+        }
+    }
+    return !$allow;
+};
+
+$hasPrivacyLink = static function (string $html, string $requestPath): bool {
+    preg_match_all(
+        '~<a\b[^>]*\shref\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))~i',
+        $html,
+        $links,
+        PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL
+    );
+    foreach ($links as $link) {
+        $href = html_entity_decode($link[1] ?? $link[2] ?? $link[3], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $url = parse_url($href);
+        if ($url === false || isset($url['scheme']) || isset($url['host'])) {
+            continue;
+        }
+
+        $path = rawurldecode($url['path'] ?? '');
+        if (!str_starts_with($path, '/')) {
+            $path = dirname($requestPath) . '/' . $path;
+        }
+
+        $segments = [];
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '..') {
+                array_pop($segments);
+            } elseif ($segment !== '' && $segment !== '.') {
+                $segments[] = $segment;
+            }
+        }
+        if ($segments === ['privacy.html']) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
+$files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+foreach ($files as $file) {
+    if (!$file->isFile() || !in_array(strtolower($file->getExtension()), ['html', 'htm'], true)) {
+        continue;
+    }
+
+    $path = $file->getPathname();
+    $requestPath = '/' . str_replace(DIRECTORY_SEPARATOR, '/', substr($path, strlen($root) + 1));
+    if ($requestPath === '/privacy.html' || $isExcluded($requestPath)) {
+        continue;
+    }
+
+    $html = file_get_contents($path);
+    if ($html === false) {
+        $fail("unable to read {$path}");
+    }
+    $markup = preg_replace('~<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>~is', '', $html);
+    if ($markup === null) {
+        $fail("unable to inspect {$path}");
+    }
+    if (!preg_match('~<html\b[^>]*>~i', $markup, $htmlTag) || $hasPrivacyLink($markup, $requestPath)) {
+        continue;
+    }
+
+    preg_match('~\slang\s*=\s*["\']?([a-z]+(?:-[a-z0-9]+)*)~i', $htmlTag[0], $languageMatch);
+    $language = strtolower(explode('-', $languageMatch[1] ?? 'en')[0]);
+    $label = $language === 'de' ? 'Datenschutz' : 'Privacy Policy';
+    $privacyPath = str_repeat('../', substr_count($requestPath, '/') - 1) . 'privacy.html';
+    $footer = '<footer class="site-footer"><a href="' . $privacyPath . '">' . $label . "</a></footer>\n";
+
+    // Insert into the outer document without rewriting its markup or scripts.
+    preg_match_all('~</body\s*>~i', $html, $closingTags, PREG_OFFSET_CAPTURE);
+    if (!$closingTags[0]) {
+        preg_match_all('~</html\s*>~i', $html, $closingTags, PREG_OFFSET_CAPTURE);
+    }
+    $offset = $closingTags[0] ? end($closingTags[0])[1] : strlen($html);
+    $html = substr_replace($html, "\n" . $footer, $offset, 0);
+    if (file_put_contents($path, $html) === false) {
+        $fail("unable to write {$path}");
+    }
+}

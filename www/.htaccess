@@ -1,0 +1,11 @@
+AddDefaultCharset utf-8
+AddType text/plain .md
+AddCharset UTF-8 .md
+Options -Indexes
+ServerSignature Off
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>

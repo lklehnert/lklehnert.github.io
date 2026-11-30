@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="C++ im Browser kompilieren und vier Browser-Host-ABIs ausprobieren." />
+    <title>The Great Escape · C++ Playground</title>
+    <script type="module" crossorigin src="./assets/index-C7IdftWO.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BSN-eH8E.css">
+    <style>
+      @media print {
+        .site-footer { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header class="toolbar">
+        <div class="brand"><strong>The Great Escape</strong></div>
+        <div class="controls">
+          <label class="preset-label" for="preset">Preset</label>
+          <select id="preset" aria-label="Code-Preset"></select>
+          <button id="play" class="play" disabled><span aria-hidden="true">▶</span> Play <kbd>Ctrl ↵</kbd></button>
+          <button id="stop" class="quiet" disabled>Stop</button>
+        </div>
+      </header>
+      <main class="workspace">
+        <div id="code-column" class="code-column">
+        <section id="editor-pane" class="editor-pane" aria-label="C++-Editor">
+          <div class="pane-bar"><span class="file-name"><span class="cpp-icon">C++</span> main.cpp</span><span id="abi" class="badge">ABI …</span></div>
+          <div id="editor"></div>
+          <div class="editor-foot"><span id="abi-detail">Die ABI wird am Include erkannt.</span><span id="lsp-status" role="status" title="clangd läuft lokal im Browser">clangd lädt …</span></div>
+        </section>
+        <div id="console-splitter" class="splitter row-splitter" role="separator" tabindex="0" aria-label="Editor und Konsole aufteilen" aria-orientation="horizontal" aria-controls="editor-pane output-pane"></div>
+        <section id="output-pane" class="output-pane" aria-label="Compiler und Konsole">
+          <div class="output-bar"><span>Ausgabe <span id="status" role="status" aria-live="polite">Editor wird geladen …</span></span><button id="clear" class="quiet">Leeren</button></div>
+          <pre id="output" aria-live="polite"></pre>
+        </section>
+        </div>
+        <div id="workspace-splitter" class="splitter column-splitter" role="separator" tabindex="0" aria-label="Code und Vorschau aufteilen" aria-orientation="vertical" aria-controls="code-column preview-pane"></div>
+        <section id="preview-pane" class="preview-pane" aria-label="Website-Vorschau">
+          <div class="pane-bar"><span class="preview-label"><span class="preview-dot" aria-hidden="true"></span> Vorschau</span><span id="module-info">Noch kein Modul</span></div>
+          <iframe id="preview" title="Wasm-Website" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+          <div class="preview-foot"><span id="declaration">&lt;wasm&gt;</span><button id="download" class="quiet" disabled>Wasm herunterladen ↓</button></div>
+        </section>
+      </main>
+      <footer class="editor-foot site-footer">
+        <a href="../../privacy.html" style="color: inherit">Datenschutz</a>
+      </footer>
+    </div>
+  </body>
+</html>
