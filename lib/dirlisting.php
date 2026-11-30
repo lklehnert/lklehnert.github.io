@@ -109,11 +109,22 @@ function dirlisting(
     };
 
     /*
-     * Use text labels for file types so the listing works on static hosts.
+     * Use bundled Apache icons on GitHub Pages and text labels elsewhere.
      */
-    $typeFor = static function (string $name, bool $isDir): string {
+    $iconPath = getenv('GITHUB_PAGES') === 'true'
+        ? str_repeat('../', substr_count($requestPath, '/') - 1) . '_static/apache-icons/'
+        : null;
+    $renderType = static function (string $icon, string $label) use ($iconPath, $h): string {
+        if ($iconPath === null) {
+            return $h($label);
+        }
+
+        return '<img src="' . $h($iconPath . $icon) . '" width="20" height="22" alt="' . $h($label) . '">';
+    };
+
+    $typeFor = static function (string $name, bool $isDir): array {
         if ($isDir) {
-            return '[DIR]';
+            return ['folder.gif', '[DIR]'];
         }
 
         $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
@@ -122,24 +133,33 @@ function dirlisting(
             'txt', 'md', 'log', 'csv',
             'html', 'htm', 'css', 'js',
             'json', 'xml'
-                => '[TXT]',
+                => ['text.gif', '[TXT]'],
+
+            'php', 'cgi', 'pl', 'py', 'sh'
+                => ['script.gif', ''],
 
             'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'
-                => '[IMG]',
+                => ['image2.gif', '[IMG]'],
 
             'zip', 'gz', 'tgz', 'bz2', 'xz', '7z', 'rar'
-                => '[CMP]',
+                => ['compressed.gif', '[CMP]'],
+
+            'tar'
+                => ['tar.gif', ''],
 
             'pdf'
-                => '[PDF]',
+                => ['pdf.gif', '[PDF]'],
 
             'mp3', 'wav', 'ogg', 'flac'
-                => '[SND]',
+                => ['sound2.gif', '[SND]'],
 
             'mp4', 'webm', 'avi', 'mov', 'mkv'
-                => '[VID]',
+                => ['movie.gif', '[VID]'],
 
-            default => '',
+            'exe', 'bin', 'iso'
+                => ['binary.gif', ''],
+
+            default => ['unknown.gif', ''],
         };
     };
 
@@ -293,7 +313,7 @@ function dirlisting(
 
             <?php if ($requestPath !== '/'): ?>
                 <tr>
-                    <td></td>
+                    <td><?= $renderType('back.gif', '') ?></td>
 
                     <td>
                         <a href="<?= $h($parentPath) ?>">
@@ -325,7 +345,7 @@ function dirlisting(
                 ?>
 
                 <tr>
-                    <td><?= $h($typeFor($name, $entry['dir'])) ?></td>
+                    <td><?= $renderType(...$typeFor($name, $entry['dir'])) ?></td>
 
                     <td>
                         <a href="<?= $h($href) ?>">

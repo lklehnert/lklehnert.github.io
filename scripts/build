@@ -26,6 +26,10 @@ trap cleanup EXIT
 cp -a -- "$source_dir" "$build_www"
 cp -a -- "$lib_dir" "$build_lib"
 
+if [[ ${GITHUB_PAGES:-} == true ]]; then
+  cp -a -- "$repo_dir/.github/pages/apache-icons" "$build_www/_static/"
+fi
+
 declare -a source_templates=()
 declare -a templates=()
 declare -a outputs=()

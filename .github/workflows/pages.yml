@@ -38,6 +38,7 @@ jobs:
 
       - name: Build static site
         env:
+          GITHUB_PAGES: 'true'
           SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           scripts/build
